@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}ERP Universidad{% endblock %} | Sistemas Transaccionales</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --commit: #27ae60;
+            --rollback: #e74c3c;
+            --begin: #f39c12;
+            --info: #3498db;
+        }
+        body { background: #f8f9fa; }
+        .sidebar {
+            background: #1a1a2e;
+            min-height: 100vh;
+            padding-top: 1rem;
+        }
+        .sidebar .nav-link {
+            color: #a0a0b0;
+            padding: 0.75rem 1.25rem;
+            border-radius: 0.5rem;
+            margin: 0.15rem 0.5rem;
+        }
+        .sidebar .nav-link:hover, .sidebar .nav-link.active {
+            color: #fff;
+            background: rgba(255,255,255,0.1);
+        }
+        .sidebar .nav-link i { margin-right: 0.5rem; width: 20px; text-align: center; }
+        .stat-card { border-left: 4px solid; border-radius: 0.5rem; }
+        .stat-card.blue { border-color: var(--info); }
+        .stat-card.green { border-color: var(--commit); }
+        .stat-card.orange { border-color: var(--begin); }
+        .stat-card.red { border-color: var(--rollback); }
+        .badge-commit { background: var(--commit); }
+        .badge-rollback { background: var(--rollback); }
+        .badge-begin { background: var(--begin); }
+        .text-commit { color: var(--commit); }
+        .text-rollback { color: var(--rollback); }
+        .text-begin { color: var(--begin); }
+        .brand-title { color: #fff; font-weight: 700; font-size: 1.1rem; padding: 0 1.25rem 1rem; border-bottom: 1px solid rgba(255,255,255,0.1); margin-bottom: 0.5rem; }
+        .low-stock { background: #fff3cd; }
+        .no-stock { background: #f8d7da; }
+    </style>
+</head>
+<body>
+<div class="container-fluid">
+    <div class="row">
+        {% if session.get('user_id') %}
+        <!-- Sidebar -->
+        <nav class="col-md-2 d-none d-md-block sidebar">
+            <div class="brand-title"><i class="bi bi-database-fill"></i> ERP UMB</div>
+            <ul class="nav flex-column">
+                <li class="nav-item">
+                    <a class="nav-link {% if request.endpoint == 'dashboard' %}active{% endif %}" href="{{ url_for('dashboard') }}">
+                        <i class="bi bi-speedometer2"></i> Dashboard
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link {% if 'students' in request.endpoint %}active{% endif %}" href="{{ url_for('students_list') }}">
+                        <i class="bi bi-people"></i> Estudiantes
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link {% if 'products' in request.endpoint %}active{% endif %}" href="{{ url_for('products_list') }}">
+                        <i class="bi bi-box-seam"></i> Productos
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link {% if 'invoices' in request.endpoint %}active{% endif %}" href="{{ url_for('invoices_list') }}">
+                        <i class="bi bi-receipt"></i> Facturacion
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link {% if 'transactions' in request.endpoint %}active{% endif %}" href="{{ url_for('transactions_list') }}">
+                        <i class="bi bi-journal-text"></i> Log ACID
+                    </a>
+                </li>
+            </ul>
+            <hr style="border-color: rgba(255,255,255,0.1); margin: 1rem 0.5rem;">
+            <ul class="nav flex-column">
+                <li class="nav-item">
+                    <form action="{{ url_for('simulate_rollback') }}" method="POST" class="px-3">
+                        <button type="submit" class="btn btn-outline-warning btn-sm w-100">
+                            <i class="bi bi-arrow-counterclockwise"></i> Simular ROLLBACK
+                        </button>
+                    </form>
+                </li>
+            </ul>
+        </nav>
+
+        <!-- Main content -->
+        <main class="col-md-10 ms-sm-auto px-4 py-3">
+            <!-- Topbar -->
+            <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
+                <h4 class="mb-0">{% block page_title %}{% endblock %}</h4>
+                <div>
+                    <span class="badge bg-secondary me-2"><i class="bi bi-person"></i> {{ session.username }} ({{ session.role }})</span>
+                    <a href="{{ url_for('logout') }}" class="btn btn-sm btn-outline-danger"><i class="bi bi-box-arrow-right"></i> Salir</a>
+                </div>
+            </div>
+
+            <!-- Flash messages -->
+            {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+            {% for category, message in messages %}
+            <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+                {% if category == 'danger' %}<i class="bi bi-x-circle"></i>{% elif category == 'success' %}<i class="bi bi-check-circle"></i>{% elif category == 'warning' %}<i class="bi bi-exclamation-triangle"></i>{% elif category == 'info' %}<i class="bi bi-info-circle"></i>{% endif %}
+                {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+            {% endfor %}
+            {% endif %}
+            {% endwith %}
+
+            {% block content %}{% endblock %}
+        </main>
+        {% else %}
+        <main class="col-12">
+            {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+            {% for category, message in messages %}
+            <div class="alert alert-{{ category }} alert-dismissible fade show mt-3 mx-auto" style="max-width:500px" role="alert">
+                {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+            {% endfor %}
+            {% endif %}
+            {% endwith %}
+            {% block content_public %}{% endblock %}
+        </main>
+        {% endif %}
+    </div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

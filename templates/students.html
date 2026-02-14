@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% block title %}Estudiantes{% endblock %}
+{% block page_title %}<i class="bi bi-people"></i> Gestion de Estudiantes{% endblock %}
+
+{% block content %}
+<!-- Create Form -->
+<div class="card shadow-sm mb-4">
+    <div class="card-header"><i class="bi bi-plus-circle"></i> Nuevo Estudiante</div>
+    <div class="card-body">
+        <form method="POST" action="{{ url_for('students_create') }}" class="row g-3">
+            <div class="col-md-2">
+                <label class="form-label">Codigo</label>
+                <input type="text" name="code" class="form-control" placeholder="EST-006" required>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Nombre</label>
+                <input type="text" name="name" class="form-control" placeholder="Nombre completo" required>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Programa</label>
+                <select name="program" class="form-select" required>
+                    <option value="">Seleccionar...</option>
+                    <option>Ingenieria de Sistemas</option>
+                    <option>Ingenieria Industrial</option>
+                    <option>Administracion de Empresas</option>
+                    <option>Contaduria Publica</option>
+                    <option>Derecho</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">Semestre</label>
+                <input type="number" name="semester" class="form-control" min="1" max="10" value="1" required>
+            </div>
+            <div class="col-md-2 d-flex align-items-end">
+                <button type="submit" class="btn btn-primary w-100"><i class="bi bi-plus"></i> Crear</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Students Table -->
+<div class="card shadow-sm">
+    <div class="card-header"><i class="bi bi-table"></i> Lista de Estudiantes ({{ students|length }})</div>
+    <div class="card-body p-0">
+        <table class="table table-hover mb-0">
+            <thead class="table-light">
+                <tr><th>ID</th><th>Codigo</th><th>Nombre</th><th>Programa</th><th>Semestre</th><th>Estado</th><th>Acciones</th></tr>
+            </thead>
+            <tbody>
+                {% for s in students %}
+                <tr class="{% if s.status == 'inactive' %}table-secondary{% endif %}">
+                    <td>{{ s.id }}</td>
+                    <td><code>{{ s.code }}</code></td>
+                    <td>{{ s.name }}</td>
+                    <td>{{ s.program }}</td>
+                    <td><span class="badge bg-info">{{ s.semester }}</span></td>
+                    <td>
+                        {% if s.status == 'active' %}<span class="badge bg-success">Activo</span>
+                        {% else %}<span class="badge bg-secondary">Inactivo</span>{% endif %}
+                    </td>
+                    <td>
+                        {% if s.status == 'active' %}
+                        <button class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#editStudent{{ s.id }}"><i class="bi bi-pencil"></i></button>
+                        <form method="POST" action="{{ url_for('students_delete', student_id=s.id) }}" class="d-inline">
+                            <button type="submit" class="btn btn-sm btn-outline-danger" onclick="return confirm('Desactivar estudiante?')"><i class="bi bi-trash"></i></button>
+                        </form>
+                        {% endif %}
+                    </td>
+                </tr>
+
+                <!-- Edit Modal -->
+                <div class="modal fade" id="editStudent{{ s.id }}" tabindex="-1">
+                    <div class="modal-dialog">
+                        <div class="modal-content">
+                            <form method="POST" action="{{ url_for('students_edit', student_id=s.id) }}">
+                                <div class="modal-header">
+                                    <h5 class="modal-title">Editar Estudiante {{ s.code }}</h5>
+                                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                </div>
+                                <div class="modal-body">
+                                    <div class="mb-3">
+                                        <label class="form-label">Nombre</label>
+                                        <input type="text" name="name" class="form-control" value="{{ s.name }}" required>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label">Programa</label>
+                                        <select name="program" class="form-select" required>
+                                            <option {% if s.program == 'Ingenieria de Sistemas' %}selected{% endif %}>Ingenieria de Sistemas</option>
+                                            <option {% if s.program == 'Ingenieria Industrial' %}selected{% endif %}>Ingenieria Industrial</option>
+                                            <option {% if s.program == 'Administracion de Empresas' %}selected{% endif %}>Administracion de Empresas</option>
+                                            <option {% if s.program == 'Contaduria Publica' %}selected{% endif %}>Contaduria Publica</option>
+                                            <option {% if s.program == 'Derecho' %}selected{% endif %}>Derecho</option>
+                                        </select>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label">Semestre</label>
+                                        <input type="number" name="semester" class="form-control" min="1" max="10" value="{{ s.semester }}" required>
+                                    </div>
+                                </div>
+                                <div class="modal-footer">
+                                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                                    <button type="submit" class="btn btn-primary">Guardar</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

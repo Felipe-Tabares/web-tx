@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% block title %}Facturacion{% endblock %}
+{% block page_title %}<i class="bi bi-receipt"></i> Sistema de Facturacion (ACID Demo){% endblock %}
+
+{% block content %}
+<!-- Invoice Form -->
+<div class="card shadow-sm mb-4 border-primary">
+    <div class="card-header bg-primary text-white">
+        <i class="bi bi-plus-circle"></i> Generar Nueva Factura
+        <small class="float-end">Demuestra: Atomicidad + Consistencia</small>
+    </div>
+    <div class="card-body">
+        <form method="POST" action="{{ url_for('invoices_create') }}" class="row g-3">
+            <div class="col-md-3">
+                <label class="form-label">Estudiante</label>
+                <select name="student_id" class="form-select" required>
+                    <option value="">Seleccionar...</option>
+                    {% for s in students %}
+                    <option value="{{ s.id }}">{{ s.code }} - {{ s.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Producto/Servicio</label>
+                <select name="product_id" id="product_select" class="form-select" required>
+                    <option value="">Seleccionar...</option>
+                    {% for p in products %}
+                    <option value="{{ p.id }}" data-price="{{ p.price }}" data-stock="{{ p.stock }}">{{ p.name }} (Stock: {{ p.stock }})</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">Cantidad</label>
+                <input type="number" name="quantity" id="quantity" class="form-control" min="1" value="1" required>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">Stock Disponible</label>
+                <input type="text" id="stock_display" class="form-control" disabled value="-">
+            </div>
+            <div class="col-md-2 d-flex align-items-end">
+                <button type="submit" class="btn btn-primary w-100"><i class="bi bi-check-circle"></i> Facturar</button>
+            </div>
+        </form>
+        <div class="mt-2">
+            <small class="text-muted">
+                <i class="bi bi-info-circle"></i>
+                <strong>ACID:</strong> Si el stock es insuficiente, la transaccion hace ROLLBACK automatico (la factura NO se crea y el stock NO se modifica).
+            </small>
+        </div>
+    </div>
+</div>
+
+<!-- Invoice History -->
+<div class="card shadow-sm">
+    <div class="card-header"><i class="bi bi-table"></i> Historial de Facturas ({{ invoices|length }})</div>
+    <div class="card-body p-0">
+        <table class="table table-hover mb-0">
+            <thead class="table-light">
+                <tr><th>#</th><th>Numero</th><th>Fecha</th><th>Estudiante</th><th>Producto</th><th>Cant.</th><th>Total</th><th>Estado</th><th>Acciones</th></tr>
+            </thead>
+            <tbody>
+                {% for i in invoices %}
+                <tr class="{% if i.status == 'cancelled' %}table-secondary{% endif %}">
+                    <td>{{ i.id }}</td>
+                    <td><code>{{ i.invoice_number }}</code></td>
+                    <td>{{ i.invoice_date }}</td>
+                    <td>{{ i.student_name }}</td>
+                    <td>{{ i.product_name }}</td>
+                    <td>{{ i.quantity }}</td>
+                    <td><strong>${{ "{:,.0f}".format(i.total) }}</strong></td>
+                    <td>
+                        {% if i.status == 'paid' %}<span class="badge bg-success">Pagada</span>
+                        {% else %}<span class="badge bg-danger">Cancelada</span>{% endif %}
+                    </td>
+                    <td>
+                        {% if i.status == 'paid' %}
+                        <form method="POST" action="{{ url_for('invoices_cancel', invoice_id=i.id) }}" class="d-inline">
+                            <button type="submit" class="btn btn-sm btn-outline-danger" onclick="return confirm('Cancelar factura y restaurar stock?')">
+                                <i class="bi bi-x-circle"></i> Anular
+                            </button>
+                        </form>
+                        {% else %}
+                        <span class="text-muted">-</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+                {% if not invoices %}
+                <tr><td colspan="9" class="text-center text-muted py-3">No hay facturas aun</td></tr>
+                {% endif %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.getElementById('product_select').addEventListener('change', function() {
+    const opt = this.options[this.selectedIndex];
+    const stock = opt.dataset.stock || '-';
+    const price = opt.dataset.price || '0';
+    document.getElementById('stock_display').value = stock + ' unidades';
+    document.getElementById('quantity').max = stock;
+});
+</script>
+{% endblock %}

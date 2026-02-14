@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% block title %}Productos{% endblock %}
+{% block page_title %}<i class="bi bi-box-seam"></i> Inventario de Productos{% endblock %}
+
+{% block content %}
+<!-- Create Form -->
+<div class="card shadow-sm mb-4">
+    <div class="card-header"><i class="bi bi-plus-circle"></i> Nuevo Producto</div>
+    <div class="card-body">
+        <form method="POST" action="{{ url_for('products_create') }}" class="row g-3">
+            <div class="col-md-2">
+                <label class="form-label">Codigo</label>
+                <input type="text" name="code" class="form-control" placeholder="PROD-006" required>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Nombre</label>
+                <input type="text" name="name" class="form-control" placeholder="Nombre del producto" required>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">Precio (COP)</label>
+                <input type="number" name="price" class="form-control" min="0" step="100" placeholder="50000" required>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">Stock Inicial</label>
+                <input type="number" name="stock" class="form-control" min="0" value="10" required>
+            </div>
+            <div class="col-md-3 d-flex align-items-end">
+                <button type="submit" class="btn btn-primary w-100"><i class="bi bi-plus"></i> Crear Producto</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Products Table -->
+<div class="card shadow-sm">
+    <div class="card-header"><i class="bi bi-table"></i> Catalogo de Productos ({{ products|length }})</div>
+    <div class="card-body p-0">
+        <table class="table table-hover mb-0">
+            <thead class="table-light">
+                <tr><th>ID</th><th>Codigo</th><th>Nombre</th><th>Precio</th><th>Stock</th><th>Estado</th><th>Acciones</th></tr>
+            </thead>
+            <tbody>
+                {% for p in products %}
+                <tr class="{% if p.stock == 0 %}no-stock{% elif p.stock <= 5 %}low-stock{% endif %} {% if p.status == 'unavailable' %}table-secondary{% endif %}">
+                    <td>{{ p.id }}</td>
+                    <td><code>{{ p.code }}</code></td>
+                    <td>{{ p.name }}</td>
+                    <td>${{ "{:,.0f}".format(p.price) }}</td>
+                    <td>
+                        <span class="badge {% if p.stock == 0 %}bg-danger{% elif p.stock <= 5 %}bg-warning text-dark{% else %}bg-success{% endif %}">
+                            {{ p.stock }}
+                        </span>
+                    </td>
+                    <td>
+                        {% if p.status == 'available' %}<span class="badge bg-success">Disponible</span>
+                        {% else %}<span class="badge bg-secondary">No disponible</span>{% endif %}
+                    </td>
+                    <td>
+                        {% if p.status == 'available' %}
+                        <button class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#editProduct{{ p.id }}"><i class="bi bi-pencil"></i></button>
+                        <form method="POST" action="{{ url_for('products_delete', product_id=p.id) }}" class="d-inline">
+                            <button type="submit" class="btn btn-sm btn-outline-danger" onclick="return confirm('Marcar como no disponible?')"><i class="bi bi-trash"></i></button>
+                        </form>
+                        {% endif %}
+                    </td>
+                </tr>
+
+                <!-- Edit Modal -->
+                <div class="modal fade" id="editProduct{{ p.id }}" tabindex="-1">
+                    <div class="modal-dialog">
+                        <div class="modal-content">
+                            <form method="POST" action="{{ url_for('products_edit', product_id=p.id) }}">
+                                <div class="modal-header">
+                                    <h5 class="modal-title">Editar Producto {{ p.code }}</h5>
+                                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                </div>
+                                <div class="modal-body">
+                                    <div class="mb-3">
+                                        <label class="form-label">Nombre</label>
+                                        <input type="text" name="name" class="form-control" value="{{ p.name }}" required>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label">Precio (COP)</label>
+                                        <input type="number" name="price" class="form-control" min="0" step="100" value="{{ p.price|int }}" required>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label">Stock</label>
+                                        <input type="number" name="stock" class="form-control" min="0" value="{{ p.stock }}" required>
+                                    </div>
+                                </div>
+                                <div class="modal-footer">
+                                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                                    <button type="submit" class="btn btn-primary">Guardar</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
