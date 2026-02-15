@@ -16,8 +16,14 @@ from flask import (
 )
 
 app = Flask(__name__)
-app.secret_key = secrets.token_hex(32)
-DB_PATH = os.path.join(os.path.dirname(__file__), 'erp.db')
+app.secret_key = os.environ.get('SECRET_KEY', secrets.token_hex(32))
+
+# Vercel serverless: /tmp is the only writable directory
+# Local dev: use current directory
+if os.environ.get('VERCEL'):
+    DB_PATH = '/tmp/erp.db'
+else:
+    DB_PATH = os.path.join(os.path.dirname(__file__), 'erp.db')
 
 # =============================================================================
 # DATABASE
@@ -26,6 +32,9 @@ DB_PATH = os.path.join(os.path.dirname(__file__), 'erp.db')
 def get_db():
     """Get database connection with WAL mode for concurrency"""
     if 'db' not in g:
+        # Auto-init on cold start (Vercel /tmp is ephemeral)
+        if not os.path.exists(DB_PATH):
+            init_db()
         g.db = sqlite3.connect(DB_PATH)
         g.db.row_factory = sqlite3.Row
         g.db.execute("PRAGMA journal_mode=WAL")
